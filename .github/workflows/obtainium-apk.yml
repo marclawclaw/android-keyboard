@@ -92,6 +92,7 @@ jobs:
           path: src
           submodules: recursive
           lfs: true
+          fetch-depth: 0 # versionCode is upstream's `git rev-list --count HEAD`
           persist-credentials: false
 
       - name: Fetch LFS objects in submodules
