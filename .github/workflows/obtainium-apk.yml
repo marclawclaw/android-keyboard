@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       upstream_tag:
-        description: 'futo-org/android-keyboard tag to build (e.g. v0.1.30). Empty: latest upstream release'
+        description: 'futo-org/android-keyboard tag to build (e.g. 0.1.30). Empty: latest upstream release'
         required: false
         default: ''
 
@@ -92,7 +92,7 @@ jobs:
           path: src
           submodules: recursive
           lfs: true
-          fetch-depth: 0 # versionCode is upstream's `git rev-list --count HEAD`
+          fetch-depth: 0 # full history: versionCode is a first-parent commit count
           persist-credentials: false
 
       - name: Fetch LFS objects in submodules
@@ -122,6 +122,16 @@ jobs:
           set -euo pipefail
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "apk=futo-keyboard-${TAG#v}-universal.apk" >> "$GITHUB_OUTPUT"
+          # Upstream's build.gradle falls back to `git rev-list --first-parent
+          # --count master`, but there is no local master branch in a tag
+          # checkout (and master moves on after a release). Upstream's own
+          # release APKs carry the first-parent count of the tagged commit
+          # (0.1.30 -> 11751), so pass that, and the tag as versionName, via
+          # the VERSION_CODE / VERSION_NAME overrides build.gradle supports.
+          code=$(git rev-list --first-parent --count HEAD)
+          [ "$code" -gt 0 ]
+          echo "versionCode $code, versionName ${TAG#v}"
+          echo "version_code=$code" >> "$GITHUB_OUTPUT"
 
       - name: Build and sign stable release APK
         working-directory: src
@@ -134,8 +144,10 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           APK: ${{ steps.meta.outputs.apk }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
           set -euo pipefail
+          export VERSION_NAME="${TAG#v}"
           umask 077
           ks="$RUNNER_TEMP/release.p12"
           trap 'rm -f "$ks" keystore.properties' EXIT
@@ -154,6 +166,7 @@ jobs:
         env:
           APK: ${{ steps.meta.outputs.apk }}
           EXPECTED: ${{ vars.ANDROID_CERT_SHA256 }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
           set -euo pipefail
           apksigner verify --verbose --print-certs "$OUT/$APK" | tee "$RUNNER_TEMP/verify.txt"
@@ -168,6 +181,10 @@ jobs:
             echo "::error::signing cert $got does not match ANDROID_CERT_SHA256 $want"; exit 1
           fi
           echo "cert=$got" >> "$GITHUB_OUTPUT"
+          badging=$(aapt2 dump badging "$OUT/$APK")
+          echo "$badging" | grep -E "^package:|^native-code:"
+          grep -q "^package: name='org.futo.inputmethod.latin' versionCode='$VERSION_CODE' versionName='${TAG#v}'" <<<"$badging" \
+            || { echo "::error::unexpected package/version in APK"; exit 1; }
           (cd "$OUT" && sha256sum "$APK" > "$APK.sha256")
 
       - name: Attest build provenance
