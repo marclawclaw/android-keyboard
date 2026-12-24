@@ -1,3 +1,42 @@
+> [!WARNING]
+> **This is an unofficial fork. It is not affiliated with, endorsed by or supported by FUTO in any manner.**
+> It exists only so that we can install our own CI-built, verifiable Android APK of FUTO Keyboard.
+> The keyboard is built unmodified from upstream [futo-org/android-keyboard](https://github.com/futo-org/android-keyboard) release tags;
+> this fork only adds a CI workflow ([`.github/workflows/obtainium-apk.yml`](.github/workflows/obtainium-apk.yml)) and this section.
+> Builds are distributed free of charge for non-commercial purposes under the [FUTO Source First License 1.1](LICENSE.md),
+> which is attached to every release. For official builds and to pay for FUTO Keyboard, go to <https://keyboard.futo.tech/>.
+
+## Install via Obtainium (unofficial APK)
+
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/marclawclaw/android-keyboard)
+
+Tap the badge on your Android phone with [Obtainium](https://github.com/ImranR98/Obtainium) installed, or add
+`https://github.com/marclawclaw/android-keyboard` as a GitHub source by hand. Obtainium then tracks this fork's
+[releases](https://github.com/marclawclaw/android-keyboard/releases): each one is a universal APK (all ABIs, stable flavor)
+built by GitHub Actions from an upstream release tag, signed with this fork's key, with a build-provenance attestation.
+
+**Verify the signing certificate** with [AppVerifier](https://github.com/soupslurpr/AppVerifier): copy the block below,
+then open the app in AppVerifier (or share the APK to it) and it compares the installed app against it.
+
+```
+org.futo.inputmethod.latin
+04:3C:6B:BF:00:3C:27:65:AC:90:B7:84:3E:47:C9:0C:C4:B5:CA:C5:AC:A2:C4:0F:D3:50:B8:AE:75:09:13:65
+```
+
+**Verify the build provenance** (proves the APK was produced by this repository's workflow, and from which upstream commit):
+
+```sh
+gh attestation verify futo-keyboard-<version>-universal.apk --repo marclawclaw/android-keyboard
+```
+
+Things to know:
+
+- The package name is the same as the official stable build (`org.futo.inputmethod.latin`) but the signing key is different,
+  so it **cannot update over the official APK or Play Store build**. Uninstall the official one first (your personal
+  dictionary and settings go with it unless you export them from the keyboard's settings).
+- Crash reporting is disabled in these builds. The payment and licence features are upstream's, unchanged.
+- Releases trail upstream: a daily job checks for a new upstream GitHub release and builds its tag.
+
 # FUTO Keyboard
 
 The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
